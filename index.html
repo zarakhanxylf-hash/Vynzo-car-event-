@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#050b18" />
+  <title>VYNZO - Spin Events (Luck Royale)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-touch-callout: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #050b18 url('https://i.ibb.co/Y6BgTJ0/file-0000000033c89211bce4fac7a42d3c24.png') center center / cover no-repeat;
+      font-family: system-ui, -apple-system, sans-serif; color: #fff;
+    }
+    /* Dark blur overlay so poster looks cinematic and UI stays crisp */
+    #bg-dim {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: radial-gradient(circle at 72% 45%, rgba(15,23,42,0.55) 0%, rgba(2,6,23,0.92) 78%);
+      backdrop-filter: blur(4px);
+    }
+
+    /* Top Header */
+    #header {
+      position: relative; z-index: 20;
+      height: 54px; padding: 0 14px;
+      background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(10px);
+      border-bottom: 1.5px solid rgba(250, 204, 21, 0.5);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .head-left { display: flex; align-items: center; gap: 10px; }
+    .back-btn {
+      padding: 6px 13px; border-radius: 9px; border: 1px solid rgba(56,189,248,0.55);
+      background: rgba(30, 41, 59, 0.92); color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    }
+    .back-btn:active { transform: scale(0.94); background: #38bdf8; color: #050b18; }
+    .title-wrap h1 {
+      font-size: 15px; font-weight: 900; letter-spacing: 0.7px;
+      background: linear-gradient(90deg, #fef08a, #facc15, #f97316);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .title-wrap p { font-size: 9.5px; color: #94a3b8; font-weight: 700; }
+    .coin-pill {
+      padding: 6px 13px; border-radius: 12px;
+      background: rgba(15, 23, 42, 0.95); border: 1.5px solid #facc15;
+      font-size: 12.5px; font-weight: 900; color: #facc15;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.3);
+    }
+
+    /* Main Split Layout */
+    #main {
+      position: relative; z-index: 10;
+      height: calc(100% - 54px);
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 10px; padding: 10px 14px;
+    }
+    @media (max-width: 680px) {
+      #main { grid-template-columns: 1fr; overflow-y: auto; }
+    }
+
+    /* Left Panel: Event Poster Strip + Spin Grid */
+    #spin-panel {
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(250, 204, 21, 0.38);
+      border-radius: 16px; padding: 10px 12px;
+    }
+    .poster-banner {
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 10px; border-radius: 10px; margin-bottom: 8px;
+      background: linear-gradient(90deg, rgba(250,204,21,0.22), rgba(249,115,22,0.1));
+      border-left: 3px solid #facc15;
+    }
+    .poster-banner img {
+      width: 52px; height: 34px; object-fit: cover; border-radius: 6px;
+      border: 1px solid #facc15;
+    }
+    .poster-banner div h4 { font-size: 11px; font-weight: 900; color: #fef08a; letter-spacing: 0.4px; }
+    .poster-banner div p { font-size: 9.5px; color: #cbd5e1; }
+
+    /* 3x3 Spin Grid */
+    #spin-grid {
+      flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      align-content: center;
+    }
+    .slot {
+      position: relative; border-radius: 12px; padding: 6px 5px;
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
+      border: 2px solid rgba(148, 163, 184, 0.32);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; cursor: pointer; min-height: 76px; overflow: hidden;
+      transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+    }
+    .slot.car-slot {
+      background: linear-gradient(145deg, rgba(120, 53, 15, 0.65), rgba(15, 23, 42, 0.96));
+      border-color: rgba(250, 204, 21, 0.75);
+      padding: 4px;
+    }
+    .slot.car-slot .car-thumb {
+      width: 100%; height: 48px; object-fit: cover; border-radius: 8px;
+      margin-bottom: 3px; border: 1px solid rgba(255,255,255,0.18);
+    }
+    .slot.center-logo {
+      background: radial-gradient(circle, rgba(250,204,21,0.32), rgba(15,23,42,0.92));
+      border-color: #facc15; cursor: default;
+    }
+    .slot.active {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.98), inset 0 0 10px rgba(56, 189, 248, 0.4) !important;
+      transform: scale(1.05); z-index: 5;
+    }
+    .slot.won {
+      border-color: #4ade80 !important;
+      box-shadow: 0 0 22px rgba(74, 222, 128, 0.98) !important;
+      transform: scale(1.07); z-index: 6;
+    }
+    .slot .badge {
+      position: absolute; top: 3px; left: 3px; z-index: 2;
+      font-size: 7px; font-weight: 900; padding: 1.5px 4px; border-radius: 4px;
+      background: #facc15; color: #050b18;
+    }
+    .slot .owned-tag {
+      position: absolute; top: 3px; right: 3px; z-index: 2;
+      font-size: 7px; font-weight: 900; padding: 1.5px 4px; border-radius: 4px;
+      background: #22c55e; color: #052e16;
+    }
+    .slot .s-icon { font-size: 22px; margin-bottom: 2px; }
+    .slot .s-name { font-size: 9.5px; font-weight: 900; color: #f8fafc; line-height: 1.15; }
+
+    /* Spin Button */
+    .spin-actions { display: flex; gap: 10px; margin-top: 9px; }
+    .spin-btn {
+      flex: 1; padding: 10px; border-radius: 12px; border: 1.5px solid #fef08a; cursor: pointer;
+      background: linear-gradient(135deg, #facc15 0%, #f97316 100%);
+      color: #050b18; font-size: 13.5px; font-weight: 900; letter-spacing: 0.7px;
+      box-shadow: 0 0 18px rgba(249, 115, 22, 0.52);
+      display: flex; flex-direction: column; align-items: center; line-height: 1.2;
+    }
+    .spin-btn span { font-size: 10px; opacity: 0.88; margin-top: 2px; }
+    .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .spin-btn:active:not(:disabled) { transform: scale(0.96); }
+
+    /* Right Panel: Live 3D 360° Vehicle Showroom */
+    #preview-panel {
+      position: relative; border-radius: 16px; overflow: hidden;
+      background: radial-gradient(circle at center, rgba(56,189,248,0.18) 0%, rgba(15,23,42,0.88) 76%);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 230px;
+    }
+    #p3d-canvas-wrap { position: absolute; inset: 0; }
+    .p3d-overlay-top { position: relative; z-index: 4; padding: 10px 12px; pointer-events: none; }
+    .p3d-overlay-top h2 { font-size: 15px; font-weight: 900; color: #facc15; text-shadow: 0 2px 8px #000; }
+    .p3d-overlay-top p { font-size: 10px; color: #38bdf8; font-weight: 700; }
+    .p3d-overlay-bot {
+      position: relative; z-index: 4; padding: 8px 12px; text-align: center;
+      font-size: 10px; color: #cbd5e1; font-weight: 700; pointer-events: none;
+      background: linear-gradient(transparent, rgba(2,6,23,0.78));
+    }
+    #p3d-loading {
+      position: absolute; inset: 0; z-index: 3;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; color: #facc15; pointer-events: none;
+    }
+
+    /* Reward Popup */
+    #win-modal {
+      display: none; position: fixed; inset: 0; z-index: 500;
+      background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(8px);
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    #win-modal.open { display: flex; }
+    .win-box {
+      width: 100%; max-width: 340px; padding: 22px; border-radius: 18px; text-align: center;
+      background: linear-gradient(160deg, #0f172a, #1e1b4b);
+      border: 2px solid #facc15; box-shadow: 0 0 36px rgba(250, 204, 21, 0.45);
+    }
+    .win-box h2 { font-size: 19px; color: #facc15; margin-bottom: 6px; }
+    .win-box p { font-size: 13px; color: #e2e8f0; margin-bottom: 14px; font-weight: 700; }
+    .win-btn {
+      width: 100%; padding: 10px; border-radius: 10px; border: none; cursor: pointer;
+      background: #facc15; color: #050b18; font-size: 13px; font-weight: 900;
+    }
+
+    #toast {
+      display: none; position: fixed; top: 62px; left: 50%; transform: translateX(-50%);
+      z-index: 900; padding: 7px 16px; border-radius: 20px;
+      background: linear-gradient(90deg, #22c55e, #0ea5e9); color: #052e16;
+      font-size: 12px; font-weight: 900;
+    }
+  </style>
+</head>
+<body>
+  <div id="bg-dim"></div>
+
+  <div id="header">
+    <div class="head-left">
+      <button class="back-btn" id="btn-back">← LOBBY</button>
+      <div class="title-wrap">
+        <h1>🎰 SPIN EVENTS — LUCK ROYALE</h1>
+        <p id="user-info">Player • ID: VYNZO</p>
+      </div>
+    </div>
+    <div class="coin-pill" id="coin-disp">🪙 0</div>
+  </div>
+
+  <div id="main">
+    <!-- Left: Event Poster + Spin Grid -->
+    <div id="spin-panel">
+      <div class="poster-banner">
+        <img src="https://i.ibb.co/Y6BgTJ0/file-0000000033c89211bce4fac7a42d3c24.png" alt="Spin Event Poster" />
+        <div>
+          <h4>🔥 EXCLUSIVE 3 LOCKED SUPERCARS</h4>
+          <p>Click any car photo to preview in 3D 360°!</p>
+        </div>
+      </div>
+
+      <div id="spin-grid"></div>
+
+      <div class="spin-actions">
+        <button class="spin-btn" id="btn-spin">
+          🎰 1 SPIN
+          <span>Cost: 50,000 🪙</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Live 3D 360° Car Showcase -->
+    <div id="preview-panel">
+      <div class="p3d-overlay-top">
+        <h2 id="p3d-name">Tesla Cybertruck</h2>
+        <p id="p3d-tag">Locked Grand Prize • 3D 360° View</p>
+      </div>
+      <div id="p3d-canvas-wrap"></div>
+      <div id="p3d-loading">Loading 3D Model...</div>
+      <div class="p3d-overlay-bot">↔️ Swipe to Rotate 360° • 🔍 Pinch to Zoom</div>
+    </div>
+  </div>
+
+  <!-- Reward Popup -->
+  <div id="win-modal">
+    <div class="win-box">
+      <div style="font-size:44px;margin-bottom:6px;" id="win-icon">🎉</div>
+      <h2 id="win-title">CONGRATULATIONS!</h2>
+      <p id="win-desc">You won a reward!</p>
+      <button class="win-btn" id="win-ok">CLAIM & CONTINUE</button>
+    </div>
+  </div>
+
+  <div id="toast">🎁 Ready!</div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const LOBBY_URL = "https://zarakhanxylf-hash.github.io/Vynzo-lobby/";
+    const SPIN_COST = 50000;
+
+    // Load synced Lobby data
+    const playerName = localStorage.getItem('vynzo_player_name') || 'Player';
+    const playerUid = localStorage.getItem('vynzo_player_uid') || 'VYNZO-1001';
+    document.getElementById('user-info').textContent = `${playerName} • ID: ${playerUid}`;
+
+    let coins = Number(localStorage.getItem('vynzo_coins'));
+    if (isNaN(coins) || coins < 0) coins = 6000;
+
+    let ownedCars = ['supra', 'nissan'];
+    try {
+      const s = JSON.parse(localStorage.getItem('vynzo_owned_cars') || 'null');
+      if (Array.isArray(s) && s.length > 0) ownedCars = s;
+    } catch {}
+
+    const saveAll = () => {
+      localStorage.setItem('vynzo_coins', String(coins));
+      localStorage.setItem('vynzo_owned_cars', JSON.stringify(ownedCars));
+      document.getElementById('coin-disp').textContent = `🪙 ${coins.toLocaleString()}`;
+    };
+    saveAll();
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.style.display = 'block';
+      clearTimeout(window._st);
+      window._st = setTimeout(() => t.style.display = 'none', 2600);
+    }
+
+    // 3 Locked Car 3D Models + Real Preview Photos
+    const CAR_MODELS = {
+      cybertruck: {
+        name: "Tesla Cybertruck",
+        scaleLen: 5.4, rotY: 0,
+        img: "https://images.unsplash.com/photo-1617788138017-80ad40651399?w=500&q=80",
+        url: "https://raw.githubusercontent.com/zarakhanxylf-hash/New-model-map-charector-/main/tesla_cybertruck_foundation_series_2024.glb"
+      },
+      ferrari: {
+        name: "Ferrari FXX-K",
+        scaleLen: 5.2, rotY: Math.PI,
+        img: "https://images.unsplash.com/photo-1583121274602-3e2820c69888?w=500&q=80",
+        url: "https://huggingface.co/datasets/zaeamlh/Map/resolve/main/lego_technic_ferrari_fxx_k_42212.glb"
+      },
+      police_van: {
+        name: "Police Transporter",
+        scaleLen: 5.3, rotY: Math.PI,
+        img: "https://images.unsplash.com/photo-1532581140115-3e355d1ed1de?w=500&q=80",
+        url: "https://raw.githubusercontent.com/zarakhanxylf-hash/New-model-map-charector-/main/police_car_-_belgian_vw_transporter.glb"
+      }
+    };
+
+    // 8 Ring Slots: 3 Locked Cars + 500, 1000, 10000 Coins
+    const REWARDS = [
+      { id: 0, type: 'car', carKey: 'cybertruck', label: 'Cybertruck', badge: 'MYTHIC', weight: 6 },
+      { id: 1, type: 'coins', val: 500, icon: '🪙', label: '500 Coins', weight: 28 },
+      { id: 2, type: 'car', carKey: 'ferrari', label: 'Ferrari FXX-K', badge: 'MYTHIC', weight: 7 },
+      { id: 3, type: 'coins', val: 10000, icon: '💰', label: '10,000 Coins', badge: 'EPIC', weight: 10 },
+      { id: 4, type: 'coins', val: 1000, icon: '🪙', label: '1,000 Coins', weight: 20 },
+      { id: 5, type: 'coins', val: 500, icon: '🪙', label: '500 Coins', weight: 22 },
+      { id: 6, type: 'car', carKey: 'police_van', label: 'Police Van', badge: 'RARE', weight: 9 },
+      { id: 7, type: 'coins', val: 1000, icon: '🪙', label: '1,000 Coins', weight: 18 }
+    ];
+
+    const GRID_ORDER = [0, 1, 2, 3, -1, 4, 5, 6, 7];
+    const RING_PATH = [0, 1, 2, 4, 7, 6, 5, 3];
+
+    const gridEl = document.getElementById('spin-grid');
+    function renderGrid() {
+      gridEl.innerHTML = '';
+      GRID_ORDER.forEach(idx => {
+        if (idx === -1) {
+          const c = document.createElement('div');
+          c.className = 'slot center-logo';
+          c.innerHTML = `<div class="s-icon">🎰</div><div class="s-name" style="color:#facc15;">LUCK<br>ROYALE</div>`;
+          gridEl.appendChild(c);
+          return;
+        }
+        const r = REWARDS[idx];
+        const isCar = r.type === 'car';
+        const isOwned = isCar && ownedCars.includes(r.carKey);
+
+        const div = document.createElement('div');
+        div.className = `slot ${isCar ? 'car-slot' : ''}`;
+        div.dataset.rid = idx;
+
+        if (isCar) {
+          const carImg = CAR_MODELS[r.carKey].img;
+          div.innerHTML = `
+            ${r.badge ? `<span class="badge">${r.badge}</span>` : ''}
+            ${isOwned ? `<span class="owned-tag">OWNED</span>` : ''}
+            <img class="car-thumb" src="${carImg}" alt="${r.label}" />
+            <div class="s-name">${r.label}</div>
+          `;
+          div.addEventListener('click', () => loadPreview3D(r.carKey));
+        } else {
+          div.innerHTML = `
+            ${r.badge ? `<span class="badge">${r.badge}</span>` : ''}
+            <div class="s-icon">${r.icon}</div>
+            <div class="s-name">${r.label}</div>
+          `;
+        }
+        gridEl.appendChild(div);
+      });
+    }
+    renderGrid();
+
+    // ==================== THREE.JS LIVE 3D 360° PREVIEW ====================
+    const wrap = document.getElementById('p3d-canvas-wrap');
+    const loadingEl = document.getElementById('p3d-loading');
+    const p3dName = document.getElementById('p3d-name');
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, Math.max(1, wrap.clientWidth) / Math.max(1, wrap.clientHeight), 0.1, 100);
+    camera.position.set(5.2, 1.9, 6.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.3;
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = false;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.35;
+    controls.minDistance = 3.0;
+    controls.maxDistance = 11.5;
+    controls.target.set(0, 0.7, 0);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 2.3));
+    const key = new THREE.DirectionalLight(0xffffff, 2.4);
+    key.position.set(5, 10, 7);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x38bdf8, 1.5);
+    rim.position.set(-6, 4, -5);
+    scene.add(rim);
+
+    const holder = new THREE.Group();
+    scene.add(holder);
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setCrossOrigin('anonymous');
+
+    let curModel = null, loadToken = 0;
+    function loadPreview3D(carKey) {
+      const cfg = CAR_MODELS[carKey];
+      if (!cfg) return;
+      p3dName.textContent = cfg.name;
+      loadingEl.style.display = 'flex';
+      loadingEl.textContent = `Loading ${cfg.name} in 3D...`;
+      if (curModel) { holder.remove(curModel); curModel = null; }
+      const myToken = ++loadToken;
+
+      gltfLoader.load(
+        cfg.url,
+        (gltf) => {
+          if (myToken !== loadToken) return;
+          const m = gltf.scene;
+          const box = new THREE.Box3().setFromObject(m);
+          const sz = new THREE.Vector3(); box.getSize(sz);
+          const maxD = Math.max(sz.x, sz.y, sz.z);
+          m.scale.setScalar(maxD > 0 ? cfg.scaleLen / maxD : 1);
+          const sb = new THREE.Box3().setFromObject(m);
+          const c = new THREE.Vector3(); sb.getCenter(c);
+          m.position.x -= c.x; m.position.z -= c.z; m.position.y -= sb.min.y;
+          m.rotation.y = cfg.rotY;
+          curModel = m;
+          holder.add(m);
+          loadingEl.style.display = 'none';
+        },
+        undefined,
+        () => { if (myToken === loadToken) loadingEl.textContent = '⚠️ Could not load 3D model'; }
+      );
+    }
+    loadPreview3D('cybertruck');
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = Math.max(1, wrap.clientWidth) / Math.max(1, wrap.clientHeight);
+      camera.updateProjectionMatrix();
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    });
+
+    // ==================== SPIN LOGIC (50,000 COINS) ====================
+    let spinning = false;
+    function pickRewardIndex() {
+      const total = REWARDS.reduce((s, r) => s + r.weight, 0);
+      let rand = Math.random() * total;
+      for (let i = 0; i < REWARDS.length; i++) {
+        rand -= REWARDS[i].weight;
+        if (rand <= 0) return i;
+      }
+      return 1;
+    }
+
+    document.getElementById('btn-spin').addEventListener('click', () => {
+      if (spinning) return;
+      if (coins < SPIN_COST) {
+        showToast(`⚠️ Need ${SPIN_COST.toLocaleString()} 🪙 to Spin!`);
+        return;
+      }
+      coins -= SPIN_COST;
+      saveAll();
+      spinning = true;
+      document.getElementById('btn-spin').disabled = true;
+
+      const winIdx = pickRewardIndex();
+      const winPosInRing = RING_PATH.indexOf(winIdx);
+      const totalSteps = 24 + winPosInRing;
+
+      let step = 0;
+      const runStep = () => {
+        document.querySelectorAll('.slot').forEach(el => el.classList.remove('active', 'won'));
+        const curRewardIdx = RING_PATH[step % RING_PATH.length];
+        const slotEl = document.querySelector(`.slot[data-rid="${curRewardIdx}"]`);
+        if (slotEl) slotEl.classList.add('active');
+
+        if (step >= totalSteps) {
+          if (slotEl) { slotEl.classList.remove('active'); slotEl.classList.add('won'); }
+          const won = REWARDS[winIdx];
+          if (won.type === 'coins') {
+            coins += won.val;
+            document.getElementById('win-icon').textContent = '🪙';
+            document.getElementById('win-title').textContent = `WON ${won.val.toLocaleString()} COINS!`;
+            document.getElementById('win-desc').textContent = 'Added to your VYNZO Lobby wallet.';
+          } else {
+            loadPreview3D(won.carKey);
+            if (!ownedCars.includes(won.carKey)) {
+              ownedCars.push(won.carKey);
+              document.getElementById('win-icon').textContent = '🚗';
+              document.getElementById('win-title').textContent = `UNLOCKED ${won.label.toUpperCase()}!`;
+              document.getElementById('win-desc').textContent = 'Added directly to your My Garage collection!';
+            } else {
+              coins += 10000;
+              document.getElementById('win-icon').textContent = '💰';
+              document.getElementById('win-title').textContent = `ALREADY OWNED!`;
+              document.getElementById('win-desc').textContent = `${won.label} converted to +10,000 Coins!`;
+            }
+          }
+          saveAll();
+          renderGrid();
+          document.getElementById('win-modal').classList.add('open');
+          spinning = false;
+          document.getElementById('btn-spin').disabled = false;
+          return;
+        }
+        step++;
+        const delay = step > totalSteps - 8 ? 160 + (step - (totalSteps - 8)) * 35 : 65;
+        setTimeout(runStep, delay);
+      };
+      runStep();
+    });
+
+    document.getElementById('win-ok').addEventListener('click', () => {
+      document.getElementById('win-modal').classList.remove('open');
+    });
+    document.getElementById('btn-back').addEventListener('click', () => {
+      window.location.href = LOBBY_URL;
+    });
+  </script>
+</body>
+</html>
